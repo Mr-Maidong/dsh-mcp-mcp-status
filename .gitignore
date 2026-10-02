@@ -1,0 +1,4 @@
+node_modules/
+
+# Build output: tsc types, the Node bundle, the Typert artifacts, and the browser bundle.
+lib/

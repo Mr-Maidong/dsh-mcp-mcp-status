@@ -1,0 +1,18 @@
+{
+  // Browser face: the Settings section, its dictionaries, and its CSS Modules.
+  // `paths` pins the two self-referencing specifiers to the artifacts the host
+  // build emits first (lib/types/types.d.ts from tsc, lib/typert.remote-client.d.ts
+  // from the typert generator), so type resolution never depends on Node or
+  // TypeScript package self-reference support.
+  "extends": "../../tsconfig.base.client.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types",
+    "tsBuildInfoFile": "lib/tsconfig.web.tsbuildinfo",
+    "paths": {
+      "dsh-mcp-mcp-status/types": ["./lib/types/types.d.ts"],
+      "dsh-mcp-mcp-status/remote": ["./lib/typert.remote-client.d.ts"]
+    }
+  },
+  "include": ["src/client", "src/css-modules.d.ts"]
+}

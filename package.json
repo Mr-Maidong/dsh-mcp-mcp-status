@@ -1,0 +1,109 @@
+{
+  "name": "dsh-mcp-mcp-status",
+  "version": "0.1.0",
+  "description": "MCP server inventory for the dsh Web Settings dialog: every configured MCP server with its live connection status, transport, target, tool count, and enablement",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "main": "packages/status/lib/index.js",
+  "types": "packages/status/lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./packages/status/lib/types/index.d.ts",
+      "default": "./packages/status/lib/index.js"
+    },
+    "./client": {
+      "types": "./packages/status/lib/types/client/index.d.ts",
+      "default": "./packages/status/lib/client.js"
+    },
+    "./types": {
+      "types": "./packages/status/lib/types/types.d.ts",
+      "default": "./packages/status/lib/types/types.js"
+    },
+    "./typert": {
+      "types": "./packages/status/lib/typert.host.d.ts",
+      "default": "./packages/status/lib/typert.host.js"
+    },
+    "./remote": {
+      "types": "./packages/status/lib/typert.remote-client.d.ts",
+      "default": "./packages/status/lib/typert.remote-client.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "packages/status/lib/index.js",
+    "packages/status/lib/client.js",
+    "packages/status/lib/client.js.map",
+    "packages/status/lib/types/**/*.js",
+    "packages/status/lib/types/**/*.d.ts",
+    "packages/status/lib/typert.host.js",
+    "packages/status/lib/typert.host.d.ts",
+    "packages/status/lib/typert.remote-client.js",
+    "packages/status/lib/typert.remote-client.d.ts",
+    "cordis.patch.yml",
+    "README.md",
+    "README.zh.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": [
+        "./cordis.patch.yml"
+      ]
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ],
+      "platform": "web"
+    }
+  },
+  "scripts": {
+    "build:host": "tsc -b tsconfig.host.json && tsdown --config tsdown.config.ts",
+    "build:client": "tsc -b tsconfig.client.json && tsdown --config tsdown.client.config.ts",
+    "build": "tsc -b tsconfig.host.json && tsdown --config tsdown.config.ts && tsc -b tsconfig.client.json && tsdown --config tsdown.client.config.ts",
+    "prepare": "tsc -b tsconfig.host.json && tsdown --config tsdown.config.ts && tsc -b tsconfig.client.json && tsdown --config tsdown.client.config.ts",
+    "typecheck": "tsc -b tsconfig.host.json && tsc -b tsconfig.client.json",
+    "clean": "node --eval \"for (const p of ['packages/status/lib']) require('node:fs').rmSync(p, { recursive: true, force: true })\""
+  },
+  "dependencies": {
+    "zod": "^4.4.3"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.0.4",
+    "@deepseek-ai/cordis-plugin-loader": "~1.0.5",
+    "@deepseek-ai/dsh-host-plugin-inventory": "^0.2.0-rc.2",
+    "@deepseek-ai/dsh-mcp-client": "^0.2.0-rc.2",
+    "@deepseek-ai/dsh-plugin-manager": "^0.2.0-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": "^0.2.0-rc.2"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-plugin-manager": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "~4.0.4",
+    "@deepseek-ai/cordis-plugin-loader": "~1.0.5",
+    "@deepseek-ai/dsh-api-remotes": "^0.2.0-rc.2",
+    "@deepseek-ai/dsh-client-locale": "^0.2.0-rc.2",
+    "@deepseek-ai/dsh-client-ui-primitives": "^0.2.0-rc.2",
+    "@deepseek-ai/dsh-client-ui-renderer": "^0.2.0-rc.2",
+    "@deepseek-ai/dsh-client-ui-settings": "^0.2.0-rc.2",
+    "@deepseek-ai/dsh-client-ui-slots": "^0.2.0-rc.2",
+    "@deepseek-ai/dsh-host-plugin-inventory": "^0.2.0-rc.2",
+    "@deepseek-ai/dsh-mcp-client": "^0.2.0-rc.2",
+    "@deepseek-ai/dsh-plugin-manager": "^0.2.0-rc.2",
+    "@deepseek-ai/dsh-typert-generator": "^0.2.0-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": "^0.2.0-rc.2",
+    "@types/node": "^22.20.0",
+    "@types/react": "~18.3.1",
+    "lightningcss": "^1.32.0",
+    "react": "^18.2.0",
+    "tsdown": "^0.22.2",
+    "typescript": "^6.0.3"
+  }
+}

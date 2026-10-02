@@ -1,0 +1,19 @@
+{
+  // Client-face aggregate. The typert generator reads it for client-face
+  // registrations; this package declares no `@Remote` surface on the browser
+  // half, so the aggregate contributes the browser program to `tsc -b` only.
+  // Like the host anchor it extends a base so the generator's client-face
+  // program, when a future face list asks for one, reads the sources with the
+  // declared compiler options instead of TypeScript's defaults.
+  "extends": "./tsconfig.base.client.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rewriteRelativeImportExtensions": false
+  },
+  "files": [],
+  "references": [
+    {
+      "path": "./packages/status/tsconfig.web.json"
+    }
+  ]
+}

@@ -1,26 +1,21 @@
-/** Records one configured MCP server, its Loader entry, and its live connection. */
+/** Records one configured MCP server, its Loader entry, and its registered tools. */
 
 import type { PluginEntryId } from '@deepseek-ai/dsh-host-plugin-inventory/types'
 import type { ReadOnlyReason } from '@deepseek-ai/dsh-plugin-manager/types'
 
 /**
- * Lifecycle of one configured MCP server as the Settings page reports it. The
- * five connection values repeat what a live mcp-client instance reports through
- * `McpServerFacts['status']`; they are restated here because this payload is
- * read from the Client compiler face, which cannot reach that plugin package's
- * sources. The inventory's own suite asserts the repetition stays a superset.
- * `disabled`, `starting`, and `failed` describe the Loader entry, which is the
- * only source for a server whose instance does not exist or cannot start.
+ * Lifecycle of one configured MCP server as the Settings page reports it,
+ * derived from the server's Loader entry plus the tool registry. `disabled`
+ * and `failed` come from the entry: it is switched off, directly or through an
+ * ancestor group, or its root fiber failed. Otherwise the entry's registered
+ * `mcp__<serverName>__<rawName>` tools decide: `connected` once at least one
+ * is registered, and `starting` while none is.
+ *
+ * Neither public surface distinguishes a connection that is negotiating or
+ * retrying from one that has not started, and a connected server that registers
+ * no tool is equally invisible: all three report `starting`.
  */
-export type McpServerStatus =
-  | 'connecting'
-  | 'connected'
-  | 'reconnecting'
-  | 'unavailable'
-  | 'stopped'
-  | 'disabled'
-  | 'starting'
-  | 'failed'
+export type McpServerStatus = 'connected' | 'starting' | 'disabled' | 'failed'
 
 /** Transport one configured MCP server connects over. */
 export type McpTransport = 'stdio' | 'streamable-http'
@@ -37,11 +32,10 @@ export interface McpServerInfo {
   readonly target?: string
   /** Effective Loader enablement, including disabled ancestor groups. */
   readonly enabled: boolean
+  /** Status derived from the Loader entry plus this server's registered tools. */
   readonly status: McpServerStatus
-  /** Model-facing tool names currently registered for this server; empty while it has no live connection. */
+  /** Model-facing tool names currently registered under this server's namespace; empty until it registers one. */
   readonly tools: readonly string[]
-  /** Most recent connection failure text; absent while no attempt has failed. */
-  readonly error?: string
   /** Why this Host cannot persist an enablement change; absent when it can. */
   readonly readOnlyReason?: ReadOnlyReason
 }

@@ -1,4 +1,4 @@
-/** MCP settings section: configured servers, live status, and enablement. */
+/** MCP settings section: configured servers, their derived status, and enablement. */
 
 import { useEffect, useState, type ReactNode } from 'react'
 import type { McpInventorySnapshot, McpServerInfo, McpServerStatus } from 'dsh-mcp-mcp-status/types'
@@ -44,23 +44,15 @@ interface WriteFailure {
 
 const STATUS_KEYS = {
   connected: 'statusConnected',
-  connecting: 'statusConnecting',
-  reconnecting: 'statusReconnecting',
-  unavailable: 'statusUnavailable',
-  stopped: 'statusStopped',
-  disabled: 'statusDisabled',
   starting: 'statusStarting',
+  disabled: 'statusDisabled',
   failed: 'statusFailed',
 } satisfies Record<McpServerStatus, McpSettingsLocaleKey>
 
 const STATUS_TONES = {
   connected: 'success',
-  connecting: 'info',
-  reconnecting: 'warning',
-  unavailable: 'warning',
-  stopped: 'quiet',
-  disabled: 'outline',
   starting: 'info',
+  disabled: 'outline',
   failed: 'danger',
 } satisfies Record<McpServerStatus, TagTone>
 
@@ -75,7 +67,7 @@ const READ_ONLY_KEYS = {
   unaddressable: 'readOnlyUnaddressable',
 } satisfies Record<NonNullable<McpServerInfo['readOnlyReason']>, McpSettingsLocaleKey>
 
-/** One configured server: identity, live status, available tools, and its toggle. */
+/** One configured server: identity, status, available tools, and its toggle. */
 function McpServerRow({ server, t, busy, onToggle }: {
   readonly server: McpServer
   readonly t: Translate
@@ -118,7 +110,6 @@ function McpServerRow({ server, t, busy, onToggle }: {
             </ul>
           )}
       </details>
-      {server.error === undefined ? null : <p className={css.failure} role="alert">{server.error}</p>}
       {readOnly === undefined ? null : <p className={css.notice}>{t(READ_ONLY_KEYS[readOnly])}</p>}
     </li>
   )

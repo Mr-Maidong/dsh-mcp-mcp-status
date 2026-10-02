@@ -4,22 +4,23 @@
  *
  * The configured set comes from the Loader, where each server is an entry
  * naming `@deepseek-ai/dsh-mcp-client`; a disabled or not-yet-started server is
- * therefore still listed. Each running instance publishes its live connection
- * through {@link McpInventoryGateway.register}, because only the connection
- * itself knows whether it is connected, retrying, or down.
+ * therefore still listed. Each entry's status and tool list are derived from
+ * that entry plus the tool registry: a server registers its tools under the
+ * model-facing `mcp__<serverName>__<rawName>` namespace, so the registered
+ * names are the only public evidence that its connection succeeded.
  *
  * @module dsh-mcp-mcp-status
  */
 
 import type { Context, FiberState } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/cordis-plugin-loader'
-// Type-only: the publication seam this inventory implements, owned by its publisher.
-import type { McpServerFacts } from '@deepseek-ai/dsh-mcp-client'
 import { pluginEntryId } from '@deepseek-ai/dsh-host-plugin-inventory'
 import type { PluginEntryId } from '@deepseek-ai/dsh-host-plugin-inventory/types'
 // Type-only: the optional current-profile manager read through `ctx.get`.
 import type {} from '@deepseek-ai/dsh-plugin-manager'
 import type { ReadOnlyReason } from '@deepseek-ai/dsh-plugin-manager/types'
+// Type-only: pulls the tool registry's Context merge (ctx.tools).
+import type {} from '@deepseek-ai/dsh-tools'
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 // Typert-generated ./typert and ./remote artifacts import Zod at runtime.
 import type {} from 'zod'
@@ -34,13 +35,16 @@ export type * from './types.ts'
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
-    /** MCP server inventory and the registry running server instances publish into. */
+    /** MCP server inventory the Settings page reads. */
     mcpInventory: McpInventoryGateway
   }
 }
 
 /** Module specifier every configured MCP server's Loader entry names. */
 const MCP_CLIENT_MODULE = '@deepseek-ai/dsh-mcp-client'
+
+/** Prefix every model-facing MCP tool name opens with, before its server namespace. */
+const MCP_TOOL_PREFIX = 'mcp__'
 
 /** Runtime mirror: FiberState is a cross-package const enum. */
 const FIBER_FAILED = 3 as FiberState.FAILED
@@ -52,60 +56,42 @@ interface ConfiguredServer {
   target?: string
 }
 
-/** MCP server inventory Service and the registry of live server connections. */
+/** MCP server inventory Service: the configured Loader entries and their registered tools. */
 export class McpInventoryGateway extends TypertRemoteService {
-  static inject = ['loader']
-
-  /** Live facts by Loader entry id; a configured server absent here has no running instance. */
-  private readonly live = new Map<string, McpServerFacts>()
+  static inject = ['loader', 'tools']
 
   /**
-   * @param ctx - Context providing the Loader service.
+   * @param ctx - Context providing the Loader and tool registry services.
    */
   constructor(ctx: Context) {
     super(ctx, 'mcpInventory')
   }
 
   /**
-   * Publish one running server's connection. The caller owns the publication
-   * through `ctx.effect()`, so unloading the publishing plugin withdraws it.
-   * @param entryId - Loader entry id of the publishing plugin instance.
-   * @param facts - Live facts that instance reports for itself.
-   * @returns the disposer that withdraws this publication.
-   */
-  register(entryId: string, facts: McpServerFacts): () => void {
-    this.live.set(entryId, facts)
-    return () => {
-      // A restarted instance re-publishes under the same entry id, so only the
-      // publication that is still current may withdraw it.
-      if (this.live.get(entryId) === facts) this.live.delete(entryId)
-    }
-  }
-
-  /**
-   * Read the configured MCP servers and the live state each running one reports.
-   * @returns every configured MCP server in Loader order, each with its live connection when one exists.
+   * Read the configured MCP servers and derive each one's status from its entry
+   * and the tools registered under its namespace.
+   * @returns every configured MCP server in Loader order.
    */
   @Remote('list')
   async list(): Promise<McpInventorySnapshot> {
     const readOnly = await this.readReadOnlyReasons()
+    const registered = this.ctx.tools.schemas().map(schema => schema.name)
     const servers: McpServerInfo[] = []
     for (const entry of this.ctx.loader.entries()) {
       // A group holds other rows; it configures no server of its own.
       if (entry.options.group || entry.options.name !== MCP_CLIENT_MODULE) continue
-      const facts = this.live.get(entry.id)
       const configured = readConfiguredServer(entry.options.config)
-      const error = facts?.error()
+      const serverName = configured.serverName ?? entry.id
+      const tools = registered.filter(name => name.startsWith(`${MCP_TOOL_PREFIX}${serverName}__`))
       const readOnlyReason = readOnly?.get(entry.id)
       servers.push({
         entryId: pluginEntryId(entry.id),
-        serverName: configured.serverName ?? entry.id,
+        serverName,
         transport: configured.transport ?? 'unknown',
         ...(configured.target === undefined ? {} : { target: configured.target }),
         enabled: !entry.disabled,
-        status: serverStatus(entry.disabled, entry.fiber?.state, facts),
-        tools: facts?.toolNames() ?? [],
-        ...(error === undefined ? {} : { error }),
+        status: serverStatus(entry.disabled, entry.fiber?.state, tools),
+        tools,
         ...(readOnlyReason === undefined ? {} : { readOnlyReason }),
       })
     }
@@ -162,17 +148,17 @@ export default McpInventoryGateway
  * Resolve the reported status of one configured server.
  * @param disabled - Whether the Loader entry is disabled, directly or through an ancestor group.
  * @param state - The entry's Fiber state, when it has one.
- * @param facts - Live facts a running instance published, when one is running.
- * @returns the connection's own state while an instance is live, otherwise the entry-level state.
+ * @param registered - Model-facing tool names currently registered under this server's namespace.
+ * @returns the entry-level state, refined to `connected` once the server has registered a tool.
  */
 function serverStatus(
   disabled: boolean | null | undefined,
   state: FiberState | undefined,
-  facts: McpServerFacts | undefined,
+  registered: readonly string[],
 ): McpServerStatus {
   if (disabled === true) return 'disabled'
   if (state === FIBER_FAILED) return 'failed'
-  return facts?.status() ?? 'starting'
+  return registered.length > 0 ? 'connected' : 'starting'
 }
 
 /**

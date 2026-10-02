@@ -2,7 +2,7 @@
 
 一个可安装的 DeepSeek Harness 插件，为 Web 设置对话框增加 **MCP** 分区，列出当前 profile 配置的每个 MCP 服务器及其实时连接状态、传输方式、连接目标、工具数量和启用开关。
 
-本包是 `deepseek-harness` 单仓库中 `@deepseek-ai/dsh-host-mcp-inventory` 与 `@deepseek-ai/dsh-client-ui-settings-mcp` 两个包的移植，并合并为一个双面包：包根是 Host 侧（`mcpInventory` 服务），`./client` 导出是浏览器侧（设置分区）。
+本包以单个双面包取代了早期 DSH 版本内置的 MCP 清单（`@deepseek-ai/dsh-host-mcp-inventory` 与 `@deepseek-ai/dsh-client-ui-settings-mcp`）：包根是 Host 侧（`mcpInventory` 服务），`./client` 导出是浏览器侧（设置分区）。它需要一个携带本包所导入的发布接缝（`McpServerFacts`）的 `@deepseek-ai/dsh-mcp-client`；更早的客户端版本没有这个导出。
 
 ## 功能
 
@@ -33,7 +33,7 @@ allowBuilds:
 
 pnpm ≥ 10 从 `pnpm-workspace.yaml` 而不是 `.npmrc` 读取设置，且键必须与被阻止的包完全一致；其他 pnpm 版本打印的带版本键同样有效。预构建的 tarball 或按路径安装的本地检出不需要该许可，因为两者都不会运行 `prepare` 脚本。
 
-profile 还必须把该包列为 bundle，补丁层才会被应用。`dsh plugin add` 负责写入依赖；profile `package.json` 中 `dsh.profile.bundles` 是有序的分层列表，本包必须排在被它替换的那些行所属 bundle 之后：
+profile 还必须把该包列为 bundle，补丁层才会被应用。`dsh plugin add` 负责写入依赖；profile `package.json` 中 `dsh.profile.bundles` 是有序的分层列表，本包排在提供 profile 基础行的 bundle 之后：
 
 ```json
 {
@@ -47,13 +47,13 @@ profile 还必须把该包列为 bundle，补丁层才会被应用。`dsh plugin
 
 修改 bundle 列表后需要重启服务器；客户端 bundle 由 `lib/` 提供，仅刷新浏览器不会加载重新构建过的插件。
 
-## 替换内置的 MCP 行
+## 每个 Web 应用只有一个 Remote
 
-`web` profile 的 `@deepseek-ai/dsh-web-app` bundle 已经插入了本包所移植的两行：`mcp-inventory`（`@deepseek-ai/dsh-host-mcp-inventory`）与 `ui-settings-mcp`（`@deepseek-ai/dsh-client-ui-settings-mcp`）。两者会注册同一个 `mcpInventory` 服务，并把同一个设置分区再渲染一次，因此本 bundle 的补丁按 id 关闭了这两行。
+补丁只插入一行、不关闭任何行，因此本包自行注册 `mcpInventory` Host 服务与设置分区。当前 DSH 版本不再内置 MCP 清单，因此没有其他行提供该服务或渲染该分区。
 
-关闭这些行并不会移除内置清单在浏览器中的 Remote：已发布的 Web 应用其客户端装配（`@deepseek-ai/dsh-api-remotes`）会自行无条件挂载 `@deepseek-ai/dsh-host-mcp-inventory/remote`，而 Gateway 拒绝针对同一命名空间的第二份贡献。浏览器侧因此在挂载前先读取该命名空间——非严格模式 `ctx.get('remote.mcpInventory')`——只有当没有任何提供者时才挂载自己生成的贡献。描述符按方法名寻址该命名空间，因此已挂载的那份贡献同样会分发到本包的 Host 服务，而本插件只撤销自己添加的部分。一旦某个 DSH 版本不再附带 `@deepseek-ai/dsh-host-mcp-inventory`，就没有任何提供者，本插件便挂载自己的贡献。
+组合仍可能已经提供该命名空间——例如 Web 应用自身客户端装配（`@deepseek-ai/dsh-api-remotes`）挂载的旧版 `@deepseek-ai/dsh-host-mcp-inventory`，或另一个插件。Gateway 拒绝针对同一命名空间的第二份贡献，因此浏览器侧会先读取它——非严格模式 `ctx.get('remote.mcpInventory')`——只有当没有任何提供者时才挂载自己生成的贡献。描述符按方法名寻址该命名空间，因此已存在的那份贡献同样会分发到本包的 Host 服务，而本插件只撤销自己添加的部分。
 
-这正是上面的 bundle 列表以 `dsh-mcp-mcp-status` 结尾的原因：这些关闭补丁只能匹配到更早分层插入的行。若某个 profile 从未插入过它们，这两条补丁匹配不到任何行并会带警告跳过，这没有副作用。把本包从 `dsh.profile.bundles` 中移除会同时移除这些关闭补丁，内置的两行随之恢复。
+上面的 bundle 列表正是补丁层生效的前提：若 `dsh.profile.bundles` 中没有 `dsh-mcp-mcp-status`，本包的行不会被插入；把本包从该列表移除即会再次移除该分区。
 
 ## `mcpInventory` 服务
 

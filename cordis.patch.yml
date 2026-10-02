@@ -10,18 +10,8 @@
 # The row is inserted rather than id-targeted because an id patch cannot point
 # an existing row at a different package: a patch `name` asserts the target's
 # plugin name instead of renaming it, and a patch that matches no row is
-# skipped with a warning.
+# skipped with a warning. Nothing is disabled: current DSH releases ship no
+# in-tree MCP inventory, so this row is the only provider of that service.
 - insert:
     - id: mcp-status
       name: dsh-mcp-mcp-status
-
-# The two rows below disable the built-in MCP inventory this package replaces.
-# `@deepseek-ai/dsh-web-app` inserts both, and leaving them enabled would
-# register a second `mcpInventory` service and a duplicate Settings section.
-# In a profile that never inserted them these patches match no row and are
-# skipped with a warning, so they are safe for any profile as long as
-# `dsh-mcp-mcp-status` is listed after the bundle that owns them.
-- id: mcp-inventory
-  disabled: true
-- id: ui-settings-mcp
-  disabled: true

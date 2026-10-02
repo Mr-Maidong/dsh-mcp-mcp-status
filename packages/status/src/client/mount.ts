@@ -8,13 +8,13 @@
  * in the second phase withdraws the first, so a failed apply leaves no
  * half-mounted service behind.
  *
- * A released Web app already mounts the built-in inventory's Remote from its
- * own Client assembly (`@deepseek-ai/dsh-host-mcp-inventory/remote`), and the
- * Gateway rejects a second contribution for one namespace. An already provided
- * `remote.mcpInventory` is therefore reused: the plugin adds only the Settings
- * section and withdraws only that. Once a DSH release stops shipping the
- * built-in inventory, nothing provides the namespace and the generated
- * contribution is mounted instead.
+ * A composition may already provide the namespace — an older Web app mounts
+ * the in-tree inventory's Remote from its own Client assembly
+ * (`@deepseek-ai/dsh-host-mcp-inventory/remote`), and another plugin may
+ * provide one too — and the Gateway rejects a second contribution for one
+ * namespace. An already provided `remote.mcpInventory` is therefore reused: the
+ * plugin adds only the Settings section and withdraws only that. Otherwise the
+ * generated contribution below is mounted.
  */
 import type { Context } from '@deepseek-ai/cordis'
 import type { TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol'
@@ -93,8 +93,8 @@ export async function mountMcpInventorySection(
   ctx: Context,
   contribution: TypertRemoteContribution,
 ): Promise<() => Promise<void>> {
-  // Non-strict `ctx.get`: a composition without the built-in inventory has no
-  // provider yet, and the generated contribution below supplies the namespace.
+  // Non-strict `ctx.get`: a composition may have no provider yet, and the
+  // generated contribution below supplies the namespace.
   const providedElsewhere = ctx.get('remote.mcpInventory') !== undefined
   const disposeRemote = providedElsewhere ? undefined : await ctx.remote.$mount(contribution)
   const ui = ctx.inject(['remote.mcpInventory', 'slots', 'locale'], registerUi)

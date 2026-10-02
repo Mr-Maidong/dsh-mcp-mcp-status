@@ -2,7 +2,7 @@
 
 An installable DeepSeek Harness plugin that adds an **MCP** section to the Web Settings dialog, listing every MCP server the active profile configures with its live connection status, transport, target, tool count, and an enable/disable switch.
 
-The package is a port of two packages from the `deepseek-harness` monorepo, `@deepseek-ai/dsh-host-mcp-inventory` and `@deepseek-ai/dsh-client-ui-settings-mcp`, merged into one dual-face package: the package root is the Host side (`mcpInventory` service) and the `./client` export is the browser side (the Settings section).
+The package replaces the MCP inventory earlier DSH releases shipped in-tree (`@deepseek-ai/dsh-host-mcp-inventory` and `@deepseek-ai/dsh-client-ui-settings-mcp`) as one dual-face package: the package root is the Host side (`mcpInventory` service) and the `./client` export is the browser side (the Settings section). It builds against a `@deepseek-ai/dsh-mcp-client` that carries the publication seam this package imports (`McpServerFacts`); an earlier client release has no such export.
 
 ## What it does
 
@@ -33,7 +33,7 @@ allowBuilds:
 
 `pnpm-workspace.yaml` is where pnpm ≥ 10 reads its settings, not `.npmrc`, and the key must match the blocked package exactly; a version-qualified key that a different pnpm release prints is equally valid. A prebuilt tarball or a local checkout installed by path needs no allowance, because neither runs the `prepare` script.
 
-The profile must also list the package as a bundle, which is what applies its patch layer. `dsh plugin add` writes the dependency; `dsh.profile.bundles` in the profile's `package.json` is the ordered layer list, and this package has to come after the bundle that owns the rows it replaces:
+The profile must also list the package as a bundle, which is what applies its patch layer. `dsh plugin add` writes the dependency; `dsh.profile.bundles` in the profile's `package.json` is the ordered layer list, and this package is listed after the bundles that supply the profile's base rows:
 
 ```json
 {
@@ -47,13 +47,13 @@ The profile must also list the package as a bundle, which is what applies its pa
 
 Restart the server after a bundle-list edit; client bundles are served from `lib/`, so a browser refresh alone does not pick up a rebuilt plugin.
 
-## Replacing the built-in MCP rows
+## One Remote per Web app
 
-The `web` profile's `@deepseek-ai/dsh-web-app` bundle already inserts the two rows this package ports, `mcp-inventory` (`@deepseek-ai/dsh-host-mcp-inventory`) and `ui-settings-mcp` (`@deepseek-ai/dsh-client-ui-settings-mcp`). Both would register the same `mcpInventory` service and render the same Settings section a second time, so this bundle's patch disables those two rows by id.
+The patch inserts one row and disables nothing, so this package registers both the `mcpInventory` Host service and the Settings section on its own. Current DSH releases ship no in-tree MCP inventory, so no other row provides that service or renders that section.
 
-Disabling the rows does not remove the built-in inventory's Remote from the browser: the released Web app's Client assembly (`@deepseek-ai/dsh-api-remotes`) mounts `@deepseek-ai/dsh-host-mcp-inventory/remote` itself, unconditionally, and the Gateway rejects a second contribution for one namespace. The browser half therefore reads the namespace before mounting one — a non-strict `ctx.get('remote.mcpInventory')` — and mounts its own generated contribution only when nothing provides it. The descriptors address the namespace by method name, so an already mounted contribution dispatches to this package's Host service either way, and the plugin withdraws only what it added. Once a DSH release stops shipping `@deepseek-ai/dsh-host-mcp-inventory`, nothing provides the namespace and the plugin mounts its own contribution.
+A composition may still provide the namespace — an older `@deepseek-ai/dsh-host-mcp-inventory` mounted by the Web app's own Client assembly (`@deepseek-ai/dsh-api-remotes`), or another plugin. The Gateway rejects a second contribution for one namespace, so the browser half reads it first — a non-strict `ctx.get('remote.mcpInventory')` — and mounts its own generated contribution only when nothing provides it. The descriptors address the namespace by method name, so an existing contribution dispatches to this package's Host service either way, and the plugin withdraws only what it added.
 
-That is why the bundle list above ends with `dsh-mcp-mcp-status`: the disables can only match rows an earlier layer inserted. In a profile that never inserted them the two patches match no row and are skipped with a warning, which is harmless. Removing this package from `dsh.profile.bundles` removes the disables with it and restores the built-in pair.
+The bundle list above is what makes the patch layer apply: with `dsh-mcp-mcp-status` absent from `dsh.profile.bundles`, the plugin's row is never inserted, and removing the package from the list removes the section again.
 
 ## The `mcpInventory` service
 

@@ -6,7 +6,7 @@ The package replaces the MCP inventory earlier DSH releases shipped in-tree (`@d
 
 ## What it does
 
-The Settings section lists one row per configured MCP server: the server name from the entry's config (falling back to the Loader entry id), a status tag, the transport and connection target from that stored config, the tools registered under the server's namespace, and a switch.
+The Settings section lists one row per configured MCP server: the server name from the entry's config (falling back to the Loader entry id), a status tag, the transport and connection target from that stored config, the tools registered under the server's namespace, and a switch. Its navigation row draws the package's own glyph — a server node above two tool nodes — through the shell's `settings.section.icon` slot instead of the shell's fallback icon.
 
 The status is derived from the Loader entry and the tool registry: `disabled` for a row the profile has switched off, which is still listed because the configured set comes from the Loader rather than from a connection; `failed` when the entry's Loader fiber is in its failed phase; `connected` once the server has registered at least one tool under its `mcp__<serverName>__` namespace; and `starting` in every remaining case.
 

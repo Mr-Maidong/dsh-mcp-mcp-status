@@ -27,6 +27,7 @@ import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 // Type-only: the settings shell's SlotMap merge (the 'settings.section' entry).
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
+import { McpGlyph } from './McpGlyph.tsx'
 import { McpSettingsSection } from './McpSettingsSection.tsx'
 import type { McpSettingsSectionInjected } from './McpSettingsSection.tsx'
 import { en, zh, type McpSettingsLocaleKey } from './locales.ts'
@@ -38,6 +39,15 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap {
     /** Configured MCP server copy. */
     'settings.mcp': McpSettingsLocaleKey
+  }
+  /**
+   * The settings nav glyph slot declared by the harness shell. The published
+   * ui-settings this package builds against predates it, so the key is typed
+   * here until a release carries it; the declaration is identical, so the two
+   * merge without conflict.
+   */
+  interface SlotMap {
+    'settings.section.icon': { kind: 'list'; scope: 'root'; owner: { children?: never } }
   }
 }
 
@@ -80,6 +90,13 @@ function registerUi(ctx: Context): void {
     locale: NS,
     inject: injected,
   }, McpSettingsSection))
+
+  // Owns the nav row's glyph instead of the shell's fallback icon; a shell that
+  // predates the glyph slot leaves this contribution pending.
+  ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
+    name: 'settings.section.icon',
+    id: 'mcp',
+  }, McpGlyph))
 }
 
 /**

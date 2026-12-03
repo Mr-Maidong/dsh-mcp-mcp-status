@@ -75,7 +75,7 @@ export class McpInventoryGateway extends TypertRemoteService {
   @Remote('list')
   async list(): Promise<McpInventorySnapshot> {
     const readOnly = await this.readReadOnlyReasons()
-    const registered = this.ctx.tools.schemas().map(schema => schema.name)
+    const registered = registeredToolNames(this.ctx.tools)
     const servers: McpServerInfo[] = []
     for (const entry of this.ctx.loader.entries()) {
       // A group holds other rows; it configures no server of its own.
@@ -143,6 +143,21 @@ export class McpInventoryGateway extends TypertRemoteService {
 }
 
 export default McpInventoryGateway
+
+/**
+ * Model-facing tool names the running Host offers.
+ *
+ * The 0.2.3 tool registry replaced `schemas()` with `getAll()`; a server's
+ * tools are only visible through whichever read the Host declares, so one
+ * build serves both registry generations.
+ * @param tools - the Host's tool registry (`ctx.tools`).
+ * @returns the registered names, or none when the registry offers neither read.
+ */
+function registeredToolNames(tools: object): readonly string[] {
+  const registry = tools as Partial<Record<'getAll' | 'schemas', (scope?: never) => readonly { name: string }[]>>
+  const read = registry.getAll ?? registry.schemas
+  return read === undefined ? [] : read.call(tools).map(tool => tool.name)
+}
 
 /**
  * Resolve the reported status of one configured server.

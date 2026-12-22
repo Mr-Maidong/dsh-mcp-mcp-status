@@ -28,6 +28,7 @@
     }
   },
   "files": [
+    "lib/typert.remote-client.d.ts.map",
     "lib/index.js",
     "lib/client.js",
     "lib/types/**/*.js",

@@ -14,6 +14,7 @@ export function McpGlyph() {
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
       strokeWidth="1.3"
+      data-mcp-settings-nav=""
     >
       <rect x="5.5" y="2.5" width="5" height="5" rx="1.5" stroke="currentColor" />
       <circle cx="3.5" cy="12.25" r="1.75" stroke="currentColor" />

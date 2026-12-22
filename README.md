@@ -82,11 +82,9 @@ The browser artifact calls `window.__ModuleLoader__.load({ id: 'dsh-mcp-mcp-stat
 
 ## Compatibility
 
-The Host half imports only published surfaces: `@deepseek-ai/cordis-plugin-loader` for the Loader entries, `@deepseek-ai/dsh-tools` for the tool registry, and `@deepseek-ai/dsh-typert-protocol` for the Remote decorators. No DSH release has to export a publication seam for it, and `tsc -b tsconfig.host.json` compiles the half against the published `0.2.0-rc.2`.
+The Host half imports only published surfaces: `@deepseek-ai/cordis-plugin-loader` for the Loader entries, `@deepseek-ai/dsh-tools` for the tool registry, and `@deepseek-ai/dsh-typert-protocol` for the Remote decorators. `tsc -b tsconfig.host.json` compiles the half against DSH `0.3.0-rc.4`. The tool registry read uses `getAll()`, with a `schemas()` fallback for older releases.
 
-The consequence is concrete: with the seam gone, nothing in the build or at runtime waits for a release that carries one, and the published `0.2.0-rc.2` packages satisfy every import this package makes — the Loader's entry list and fiber state and the registry's `schemas()` are public members of the published surfaces.
-
-Every `@deepseek-ai/dsh-*` dependency and peer is `^0.2.0-rc.2`; `@deepseek-ai/cordis` is `~4.0.4` and `@deepseek-ai/cordis-plugin-loader` is `~1.0.5`, both being published on their own version lines rather than the DSH line.
+Every `@deepseek-ai/dsh-*` dependency and peer is `^0.3.0-rc.4`; `@deepseek-ai/cordis` is `~4.2.1` and `@deepseek-ai/cordis-plugin-loader` is `~1.2.1`, both being published on their own version lines rather than the DSH line.
 
 ## Known limitations
 

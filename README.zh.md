@@ -82,11 +82,9 @@ Typert 生成器真实的输入契约正是仓库根目录文件布局的原因�
 
 ## 兼容性
 
-Host 半只导入已发布的公开表面：Loader 条目来自 `@deepseek-ai/cordis-plugin-loader`，工具注册表来自 `@deepseek-ai/dsh-tools`，Remote 装饰器来自 `@deepseek-ai/dsh-typert-protocol`。没有任何 DSH 版本需要导出发布接缝，且 `tsc -b tsconfig.host.json` 可针对已发布的 `0.2.0-rc.2` 编译该半。
+Host 半只导入已发布的公开表面：Loader 条目来自 `@deepseek-ai/cordis-plugin-loader`，工具注册表来自 `@deepseek-ai/dsh-tools`，Remote 装饰器来自 `@deepseek-ai/dsh-typert-protocol`。`tsc -b tsconfig.host.json` 可针对 DSH `0.3.0-rc.4` 编译该半；工具注册表优先读取 `getAll()`，并为旧版本保留 `schemas()` 回退。
 
-后果是具体的：接缝既已移除，构建期与运行期都不再等待携带它的版本，已发布的 `0.2.0-rc.2` 包满足本包的全部导入——Loader 的条目列表与 fiber 状态、注册表的 `schemas()` 都是这些已发布表面的公开成员。
-
-所有 `@deepseek-ai/dsh-*` 依赖与 peer 均为 `^0.2.0-rc.2`；`@deepseek-ai/cordis` 为 `~4.0.4`，`@deepseek-ai/cordis-plugin-loader` 为 `~1.0.5`，两者位于各自的版本线而非 DSH 版本线。
+所有 `@deepseek-ai/dsh-*` 依赖与 peer 均为 `^0.3.0-rc.4`；`@deepseek-ai/cordis` 为 `~4.2.1`，`@deepseek-ai/cordis-plugin-loader` 为 `~1.2.1`，两者位于各自的版本线而非 DSH 版本线。
 
 ## 已知限制
 

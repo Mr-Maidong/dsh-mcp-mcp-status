@@ -40,15 +40,6 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
     /** Configured MCP server copy. */
     'settings.mcp': McpSettingsLocaleKey
   }
-  /**
-   * The settings nav glyph slot declared by the harness shell. The published
-   * ui-settings this package builds against predates it, so the key is typed
-   * here until a release carries it; the declaration is identical, so the two
-   * merge without conflict.
-   */
-  interface SlotMap {
-    'settings.section.icon': { kind: 'list'; scope: 'root'; owner: { children?: never } }
-  }
 }
 
 /** Dictionary namespace owned by this plugin. */
@@ -60,9 +51,19 @@ export const NS = 'settings.mcp'
  */
 export const inject = ['remote', 'slots', 'locale']
 
+/** Hide this plugin's Settings nav row while keeping its section registered. */
+const HIDE_SETTINGS_NAV_STYLE = '[role="dialog"][data-shortcut-modal="settings"] button:has([data-mcp-settings-nav]) { display: none !important; }'
+
 /** Contribute the MCP server section to Settings navigation. */
 function registerUi(ctx: Context): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'dsh-mcp-mcp-status: dictionaries')
+  ctx.effect(() => {
+    const style = document.createElement('style')
+    style.dataset.plugin = 'dsh-mcp-mcp-status'
+    style.textContent = HIDE_SETTINGS_NAV_STYLE
+    document.head.appendChild(style)
+    return () => { style.remove() }
+  }, 'dsh-mcp-mcp-status: hide settings nav')
 
   const t = ctx.locale.bind(NS)
   const injected = (): McpSettingsSectionInjected => ({

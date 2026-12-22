@@ -30,7 +30,8 @@
       "types": "./packages/status/lib/typert.remote-client.d.ts",
       "default": "./packages/status/lib/typert.remote-client.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
   },
   "files": [
     "packages/status/lib/index.js",
@@ -45,7 +46,8 @@
     "packages/status/lib/typert.remote-client.d.ts.map",
     "cordis.patch.yml",
     "README.md",
-    "README.zh.md"
+    "README.zh.md",
+    "locale/*.json"
   ],
   "dsh": {
     "bundle": {
